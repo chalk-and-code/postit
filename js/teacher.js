@@ -50,11 +50,11 @@ async function cardsView(b){
   $('cards').replaceChildren(...show.map(p=>{
     const pad=h('div'),a=h('article',{className:p.is_hidden?'hid':''},pad,h('p',{textContent:`${p.slot}번 칸${p.is_hidden?', 숨김':''}`}),h('div',{className:'tools'},
       btn(p.is_hidden?'보이기':'숨기기',doing(async()=>{await S.setPost(p.id,{is_hidden:!p.is_hidden});await again()})),
-      btn('고치기',()=>{$('fMsg').value=p.message;$('fMsg').parentNode.hidden=p.type=='image';$('fWho').value=p.sender;$('fix').showModal();
+      btn('고치기',()=>{$('fMsg').value=p.message;$('fMsg').parentNode.hidden=p.type!='text';$('fWho').value=p.sender;$('fix').showModal();
         $('fYes').onclick=doing(async()=>{const m=$('fMsg').value.trim();if(p.type=='text'&&!m)return;$('fix').close();await S.setPost(p.id,{message:p.type=='text'?m:'',sender:$('fWho').value.trim()});await again()})}),
       btn('지우기',doing(async()=>{if(await ask('이 편지를 지우면 되돌릴 수 없어요. 지울까요?','지우기')){await S.del(p);await again()}}))));
     a.pad=pad;a.post=p;return a}));
-  for(const a of $('cards').children){const p=a.post;sheet(a.pad,{...p,image:''});if(p.type=='image')S.photo(p).then(u=>a.querySelector('img').src=u).catch(()=>{})}
+  for(const a of $('cards').children){const p=a.post;sheet(a.pad,{...p,image:''});if(p.type!='text')S.photo(p).then(u=>a.querySelector('img,video').src=u+(p.type=='video'?'#t=0.1':'')).catch(()=>{})}
 }
 $('fNo').onclick=()=>$('fix').close();
 

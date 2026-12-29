@@ -43,14 +43,15 @@ MOBILE.addEventListener('change',draw);
 /* 쓰기 */
 const DK='heart-board-draft',blank=()=>({type:'text',message:'',sender:'',background:'grad',image:'',rid:uuid()});
 let d=blank();
-const keep=()=>{try{sessionStorage.setItem(DK,JSON.stringify({...d,image:''}))}catch{}};
+const keep=()=>{try{sessionStorage.setItem(DK,JSON.stringify({...d,image:'',blob:null}))}catch{}};
 const grow=()=>{const t=$('msg');if(!t.offsetParent)return;t.style.height='auto';fit($('padText'),t);t.style.height=t.scrollHeight+'px'};
 $('bgs').innerHTML=KEYS.map(k=>`<button id="bg-${k}" data-k="${k}" style='background-image:${BG[k][1]}'><span>${BG[k][0]}</span></button>`).join('');
 function paint(){
-  const img=d.type=='image',pad=$('pad');
+  const img=d.type!='text',vid=d.type=='video',pad=$('pad');
   if(img){pad.className='sheet pic'+(d.image?' has':'');pad.style.backgroundImage='none'}else dress(pad,d.background);
-  $('padText').hidden=$('left').hidden=img;$('bgs').hidden=img&&!MOBILE.matches;$('pick').hidden=!img;$('padImg').hidden=!img||!d.image;
-  if(d.image)$('padImg').src=d.image;$('pick').textContent=d.image?'다른 사진':'사진 고르기';
+  $('padText').hidden=$('left').hidden=img;$('bgs').hidden=img&&!MOBILE.matches;$('pick').hidden=!img;$('padImg').hidden=!img||vid||!d.image;$('padVid').hidden=!vid;
+  if(vid){if($('padVid').src!=d.image)$('padVid').src=d.image}else{$('padVid').removeAttribute('src');if(d.image)$('padImg').src=d.image}
+  $('pick').textContent=d.image?'다른 파일':'사진이나 영상 고르기';
   $('tText').setAttribute('aria-pressed',!img);$('tImg').setAttribute('aria-pressed',img);
   KEYS.forEach(k=>$('bg-'+k).setAttribute('aria-pressed',k==d.background&&!img));
   $('padFrom').textContent=img&&d.image?'':d.sender;$('left').textContent=`${d.message.length} / 200자`;
@@ -64,33 +65,50 @@ $('bWrite').onclick=()=>{
   $('msg').value=d.message;$('sender').value=d.sender;$('hint').textContent='';step('edit');$('write').showModal();stage(d.message?2:1);
 };
 $('bgs').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;d.background=k;d.type='text';if(MOBILE.matches){stage(2);$('msg').focus()}else paint()};
-const kind=t=>{d.type=t;$('hint').textContent='';paint()};
-$('tText').onclick=()=>kind('text');$('tImg').onclick=()=>kind('image');
-$('mImg').onclick=()=>{kind('image');stage(2);if(!d.image)$('file').click()};
+/* media: 사진이나 영상. 이미 고른 파일이 있으면 그 종류로 돌아감 */
+const kind=t=>{d.type=t=='text'?t:d.blob?'video':'image';if(!videoJob)$('hint').textContent='';paint()};
+$('tText').onclick=()=>kind('text');$('tImg').onclick=()=>kind('media');
+$('mImg').onclick=()=>{kind('media');stage(2);if(!d.image)$('file').click()};
 $('msg').oninput=e=>{d.message=e.target.value;$('hint').textContent='';paint()};
 $('sender').oninput=e=>{d.sender=e.target.value;paint()};
 $('padText').onclick=()=>$('msg').focus();
 $('pick').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;$('hint').textContent='사진을 준비하고 있어요.';
+  const f=e.target.files[0];e.target.value='';if(!f)return;stopVideo();
+  if(/^video\//.test(f.type)||/\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name))return takeVideo(f);
+  $('hint').textContent='사진을 준비하고 있어요.';
   try{
     if(f.size>20e6)throw 0;
     const url=URL.createObjectURL(f),i=new Image;i.src=url;await i.decode();
     const k=Math.min(1,1280/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');
     c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);
     const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(url);
-    d.image=c.toDataURL('image/jpeg',.82);d.rid=uuid();$('hint').textContent='';paint();
+    dropBlob();d.type='image';d.image=c.toDataURL('image/jpeg',.82);d.rid=uuid();$('hint').textContent='';paint();
   }catch{$('hint').textContent='이 사진은 열 수 없어요. 20MB보다 작은 JPG나 PNG 사진을 골라 주세요.'}
 };
+const dropBlob=()=>{if(d.blob&&!S.demo)URL.revokeObjectURL(d.image);d.blob=null};
+async function takeVideo(f){
+  const mine=d;$('hint').textContent='영상을 준비하고 있어요. 0%';$('wDone').disabled=true;
+  try{
+    const r=await shrinkVideo(f,p=>$('hint').textContent=`영상을 준비하고 있어요. ${Math.round(p*100)}%`);
+    if(d!=mine)return;
+    dropBlob();d.type='video';d.blob=r.blob;d.image=URL.createObjectURL(r.blob);d.rid=uuid();paint();
+    $('hint').textContent=[r.cut&&'영상은 30초까지 올릴 수 있어서 앞부분 30초만 담았어요.',r.mute&&'이 영상은 소리 없이 올라가요.'].filter(Boolean).join(' ');
+  }catch(e){
+    if(d!=mine||videoJob||e.message=='canceled')return;console.warn(e);
+    $('hint').textContent=e.message=='too_big'?'영상 용량이 너무 커요. 더 짧은 영상을 골라 주세요.':e.message=='unsupported'?'이 기기에서는 영상을 줄일 수 없어요. 다른 휴대폰이나 태블릿에서 올려 주세요.':'이 영상은 열 수 없어요. 다른 영상을 골라 주세요.';
+  }finally{if(!videoJob)$('wDone').disabled=false}
+}
 const ready=()=>({...d,message:d.type=='text'?d.message.trim():'',sender:d.sender.trim()});
 $('wDone').onclick=()=>{
   if(d.type=='text'&&!d.message.trim()){$('hint').textContent='편지를 먼저 써 주세요.';$('msg').focus();return}
-  if(d.type=='image'&&!d.image){$('hint').textContent='사진을 먼저 골라 주세요.';return}
+  if(d.type!='text'&&!d.image){$('hint').textContent='사진이나 영상을 먼저 골라 주세요.';return}
+  $('padVid').pause();
   document.activeElement?.blur();step('look');sheet($('lookPad'),ready());
 };
 $('lBack').onclick=()=>{step('edit');stage(2)};
-const shut=()=>{d=blank();try{sessionStorage.removeItem(DK)}catch{}$('write').close()};
-const tryShut=async()=>{if(busy)return;if(!(d.message.trim()||d.image)||await ask('지금 나가면 쓰던 편지가 사라져요.','나가기','계속 쓰기'))shut()};
+const shut=()=>{stopVideo();$('wDone').disabled=false;$('padVid').pause();$('lookPad').querySelector('video')?.pause();dropBlob();d=blank();try{sessionStorage.removeItem(DK)}catch{}$('write').close()};
+const tryShut=async()=>{if(busy)return;if(!(d.message.trim()||d.image||videoJob)||await ask('지금 나가면 쓰던 편지가 사라져요.','나가기','계속 쓰기'))shut()};
 $('wClose').onclick=()=>MOBILE.matches&&$('edit').className=='s2'?stage(1):tryShut();
 $('write').oncancel=e=>{if(e.target==$('write')){e.preventDefault();tryShut()}};
 $('lPost').onclick=async()=>{
@@ -112,15 +130,16 @@ $('lPost').onclick=async()=>{
 /* 읽기 */
 async function show(p){
   busy=true;const c=cells[p.slot];c.scrollIntoView({block:'nearest'});c.classList.add('blink');
-  const pic=p.type=='image'?S.photo(p).catch(()=>''):null;
+  const pic=p.type!='text'?S.photo(p).catch(()=>''):null;
   await wait(850);const image=pic&&await pic;c.classList.remove('blink');
-  if(pic&&!image){busy=false;say('사진을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.');return}
+  if(pic&&!image){busy=false;say('사진이나 영상을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.');return}
   const a=c.getBoundingClientRect();$('back').style.background=paperOf(p.slot);
   $('read').showModal();sheet($('front'),{...p,image});
   const wasNew=!read.has(p.id);read.add(p.id);saveRead();draw();say('');
   last=wasNew&&!unread().length;$('rNext').textContent=last?'다 읽었어요!':'다음 편지';
   const b=$('flip').getBoundingClientRect();
   if(!calm)await $('flip').animate([{transform:`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(${a.width/b.width}) rotateY(-180deg)`},{transform:'none'}],{duration:850,easing:'cubic-bezier(.3,.1,.2,1)'}).finished;
+  $('front').querySelector('video')?.play().catch(()=>{});
   $('rNext').focus({preventScroll:true});busy=false;
 }
 function openRandom(){
@@ -134,7 +153,7 @@ function tapCell(slot){
   if(MOBILE.matches){say('아래 버튼을 누르면 편지가 열려요.');return}
   show(p);
 }
-function closeRead(next){if(busy)return;$('read').close();if(last){last=false;party()}else if(next)openRandom()}
+function closeRead(next){if(busy)return;const v=$('front').querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load()}$('read').close();if(last){last=false;party()}else if(next)openRandom()}
 $('bOpen').onclick=openRandom;$('rNext').onclick=()=>closeRead(true);$('rBack').onclick=()=>closeRead(false);
 $('read').oncancel=e=>{e.preventDefault();closeRead(false)};
 function party(){

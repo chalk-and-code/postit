@@ -11,12 +11,12 @@ function realStore(){
     board:async()=>{const b=ok(await db.rpc('get_board',{p_board:board||null}))[0];if(b)board=b.id;return b},
     slots:async()=>ok(await db.rpc('get_slots',{p_board:board})),
     posts:async()=>ok(await db.from('posts').select(COLS).eq('board_id',board).eq('is_hidden',false).order('slot')),
-    photo:async p=>ok(await db.storage.from('photos').createSignedUrl(p.image_path,3600)).signedUrl,
+    photo:async p=>ok(await db.storage.from(p.type=='video'?'videos':'photos').createSignedUrl(p.image_path,3600)).signedUrl,
     create:async p=>{
       let path=null;
-      if(p.type=='image'){
-        path=`${board}/${p.rid}.jpg`;const blob=await(await fetch(p.image)).blob();
-        const {error}=await db.storage.from('photos').upload(path,blob,{contentType:'image/jpeg'});
+      if(p.type!='text'){
+        const vid=p.type=='video';path=`${board}/${p.rid}.${vid?'mp4':'jpg'}`;const blob=vid?p.blob:await(await fetch(p.image)).blob();
+        const {error}=await db.storage.from(vid?'videos':'photos').upload(path,blob,{contentType:vid?'video/mp4':'image/jpeg'});
         if(error&&!/exist|duplicate/i.test(error.message))throw error;
       }
       return ok(await db.rpc('create_post',{p_board:board,p_type:p.type,p_message:p.message,p_sender:p.sender,p_background:p.background,p_image_path:path,p_request:p.rid}));
@@ -29,7 +29,7 @@ function realStore(){
     setBoard:async(id,v)=>{if(!ok(await db.from('boards').update(v).eq('id',id).select('id')).length)throw Error('denied')},
     all:async id=>ok(await db.from('posts').select(COLS).eq('board_id',id).order('created_at',{ascending:false})),
     setPost:async(id,v)=>{if(!ok(await db.from('posts').update(v).eq('id',id).select('id')).length)throw Error('denied')},
-    del:async p=>{if(!ok(await db.from('posts').delete().eq('id',p.id).select('id')).length)throw Error('denied');if(p.image_path)await db.storage.from('photos').remove([p.image_path])},
+    del:async p=>{if(!ok(await db.from('posts').delete().eq('id',p.id).select('id')).length)throw Error('denied');if(p.image_path)await db.storage.from(p.type=='video'?'videos':'photos').remove([p.image_path])},
     link:id=>location.origin+location.pathname+'?b='+id
   };
 }

@@ -15,10 +15,11 @@ const paperOf=slot=>{let n=0;for(let y=0;y<MAP.length;y++)for(let x=0;x<14;x++)i
 
 function dress(el,bg){el.className='sheet b-'+bg;el.style.backgroundImage=BG[bg][1]}
 function fit(box,t){let s=box.clientWidth*.115;const min=14;t.style.fontSize=s+'px';while(s>min&&(t.scrollHeight>box.clientHeight+1||t.scrollWidth>box.clientWidth+1)){s-=1;t.style.fontSize=s+'px'}}
-/* p: {type,message,sender,background,image} */
+/* p: {type,message,sender,background,image}. image는 사진이나 영상의 주소 */
 function sheet(host,p){
   const el=document.createElement('div');
   if(p.type=='image'){el.className='sheet pic';const i=new Image;if(p.image)i.src=p.image;i.alt='편지와 함께 보낸 사진';el.append(i)}
+  else if(p.type=='video'){el.className='sheet pic';const v=document.createElement('video');v.controls=v.playsInline=true;v.preload='metadata';v.setAttribute('aria-label','편지와 함께 보낸 영상');if(p.image)v.src=p.image+'#t=0.1';el.append(v)}
   else{dress(el,BG[p.background]?p.background:'plain');const b=document.createElement('div'),m=document.createElement('div');b.className='in';m.className='msg';m.textContent=p.message;b.append(m);el.append(b)}
   const f=document.createElement('div');f.className='from';f.textContent=p.sender||'';el.append(f);
   host.replaceChildren(el);refit(host);return el;
