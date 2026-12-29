@@ -81,6 +81,7 @@ dialog::backdrop{background:#4b203099}
 .panel{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:22px;background:var(--paper);border-radius:20px;padding:22px}
 .panel>div{display:grid;gap:14px;align-content:start}
 .line{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.line label{flex:1 1 200px}
+.panel #tMsg{color:var(--soft)}
 .state{font-size:24px}
 #qr{display:block;width:100%;background:#fff;border-radius:10px}
 .link{font:400 15px/1.4 system-ui,sans-serif;overflow-wrap:anywhere;color:var(--soft)}

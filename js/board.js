@@ -1,7 +1,9 @@
 /* 학생과 손님 화면: 하트판, 쓰기, 읽기 */
 let board=null, posts=[], published=false, busy=false, read=new Set(), bag=[], last=false;
-const readKey=()=>'heart-board-read-'+board.id+(S.demo&&window.name?'-'+window.name:'');
+const readKey=(id=board.id)=>'heart-board-read-'+id+(S.demo&&window.name?'-'+window.name:'');
 const saveRead=()=>{try{localStorage.setItem(readKey(),JSON.stringify([...read]))}catch{}};
+/* 이 기기에 남은 읽은 표시만 지움. 편지는 그대로 */
+const clearRead=id=>{localStorage.removeItem(readKey(id));if(board?.id==id){read=new Set;bag=[];last=false}};
 const unread=()=>posts.filter(p=>!read.has(p.id));
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
 

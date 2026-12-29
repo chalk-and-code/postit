@@ -30,9 +30,10 @@ async function teacher(){
     await S.setBoard(b.id,{is_published:!b.is_published});await teacher()}),b.is_published?'':'main');pub.id='tPub';
   const link=S.link(b.id),qr=h('img',{id:'qr',alt:'게시판으로 들어가는 QR 코드'});
   const copy=btn('링크 복사',async()=>{try{await navigator.clipboard.writeText(link);copy.textContent='복사했어요'}catch{tSay('아래 링크를 길게 눌러 복사해 주세요.')}});
+  const wipe=btn('읽은 표시 지우기',doing(async()=>{if(await ask('이 기기의 읽은 표시를 모두 지울까요? 편지는 지워지지 않아요.','지우기')){clearRead(b.id);tSay('읽은 표시를 지웠어요. 처음부터 다시 열 수 있어요.')}}));wipe.id='tWipe';
   const state=h('p',{className:'state',id:'tState'});
   const panel=h('section',{className:'panel'},
-    h('div',{},h('label',{htmlFor:'tSel'},'게시판',sel),h('div',{className:'line'},h('label',{htmlFor:'tTitle'},'제목',title),btn('제목 저장',doing(async()=>{const t=title.value.trim();if(t){await S.setBoard(b.id,{title:t});await teacher()}}))),state,h('div',{className:'line'},pub,copy),msg),
+    h('div',{},h('label',{htmlFor:'tSel'},'게시판',sel),h('div',{className:'line'},h('label',{htmlFor:'tTitle'},'제목',title),btn('제목 저장',doing(async()=>{const t=title.value.trim();if(t){await S.setBoard(b.id,{title:t});await teacher()}}))),state,h('div',{className:'line'},pub,copy,wipe),msg),
     h('div',{},qr,h('p',{className:'link',textContent:S.demo?'예시 QR 코드예요. 배포하면 실제 주소로 바뀌어요.':link})));
   const cards=h('section',{id:'cards'}),flt=btn('',()=>{tHid=!tHid;cardsView(b)});flt.id='tFlt';
   $('admin').replaceChildren(head,panel,h('div',{className:'head'},h('h2',{textContent:'모인 편지'}),flt),cards,make);
