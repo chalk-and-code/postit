@@ -16,10 +16,10 @@ const cells={};{let n=0;MAP.forEach((row,y)=>[...row].forEach((ch,x)=>{
 }))}
 function draw(){
   if(!board)return;
-  const by=Object.fromEntries(posts.map(p=>[p.slot,p])),left=unread().length,tap=!MOBILE.matches;
+  const by=Object.fromEntries(posts.map(p=>[p.slot,p])),left=unread().length;
   for(const s in cells){const p=by[s],c=cells[s],r=p&&published&&read.has(p.id);
     c.classList.toggle('full',!!p);c.classList.toggle('open',!!p&&published);c.classList.toggle('read',!!r);
-    c.tabIndex=p&&published&&tap?0:-1;
+    c.tabIndex=p&&published?0:-1;
     c.setAttribute('aria-label',`${s}번 칸, `+(!p?'비어 있음':!published?'편지 있음':r?'읽은 편지':'안 읽은 편지'))}
   $('title').textContent=board.title;document.title=board.title;
   $('count').innerHTML=published?`읽은 편지 <b>${posts.length-left}</b> / ${posts.length}`:`모인 편지 <b>${posts.length}</b> / 114`;
@@ -150,7 +150,6 @@ function openRandom(){
 }
 function tapCell(slot){
   const p=posts.find(x=>x.slot==slot);if(busy||!p||!published)return;
-  if(MOBILE.matches){say('아래 버튼을 누르면 편지가 열려요.');return}
   show(p);
 }
 function closeRead(next){if(busy)return;const v=$('front').querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load()}$('read').close();if(last){last=false;party()}else if(next)openRandom()}
