@@ -24,8 +24,8 @@ function realStore(){
     me:async()=>{const {data}=await db.auth.getSession();return data.session?ok(await db.rpc('is_teacher')):false},
     login:async(email,password)=>{ok(await db.auth.signInWithPassword({email,password}));if(!ok(await db.rpc('is_teacher'))){await db.auth.signOut();throw Error('not_teacher')}},
     logout:()=>db.auth.signOut(),
-    boards:async()=>ok(await db.from('boards').select('id,title,is_published,created_at').order('created_at',{ascending:false})),
-    makeBoard:async title=>ok(await db.from('boards').insert({title}).select('id').single()).id,
+    boards:async()=>ok(await db.from('boards').select('id,title,is_published,shape,created_at').order('created_at',{ascending:false})),
+    makeBoard:async(title,shape)=>ok(await db.from('boards').insert({title,shape}).select('id').single()).id,
     setBoard:async(id,v)=>{if(!ok(await db.from('boards').update(v).eq('id',id).select('id')).length)throw Error('denied')},
     all:async id=>ok(await db.from('posts').select(COLS).eq('board_id',id).order('created_at',{ascending:false})),
     setPost:async(id,v)=>{if(!ok(await db.from('posts').update(v).eq('id',id).select('id')).length)throw Error('denied')},
@@ -35,7 +35,7 @@ function realStore(){
 }
 
 function demoStore(){
-  const K='heart-board-demo-v2';let m;
+  const K='heart-board-demo-v2',cellsOf=()=>(SHAPES[cur().shape]||SHAPES.heart).n;let m;
   const rng=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(77),first=Array.from({length:114},(_,i)=>i+1);
   for(let i=113;i>0;i--){const j=Math.floor(rng()*(i+1));[first[i],first[j]]=[first[j],first[i]]}
   const sample=i=>({id:'demo-'+i,board_id:'demo',slot:first[i],is_hidden:false,sender:WHO[i%10],message:'',...(i==5||i==31?{type:'image',image:'pic-'+i,sender:'5학년 1반'}:{type:'text',message:SAMPLE[(i-(i>5)-(i>31))%SAMPLE.length],background:KEYS[i*5%6]})});
@@ -53,20 +53,20 @@ function demoStore(){
     photo:async p=>p.image?.startsWith('pic-')?PIC(p.image=='pic-5'?'#bfe6f7':'#ffd9c7'):p.image,
     create:async p=>{
       const old=mine().find(x=>x.id==p.rid);if(old)return old.slot;
-      const used=new Set(mine().map(x=>x.slot)),free=first.filter(s=>!used.has(s));if(!free.length)throw Error('board_full');
+      const used=new Set(mine().map(x=>x.slot)),free=first.filter(s=>s<=cellsOf()&&!used.has(s));if(!free.length)throw Error('board_full');
       const slot=free[Math.floor(Math.random()*free.length)],b=cur().id;
       m.posts.push({id:p.rid,board_id:b,slot,type:p.type,message:p.message,sender:p.sender,background:p.background,image:p.image,is_hidden:false});save();return slot;
     },
     me:async()=>inn,login:async()=>{inn=true},logout:async()=>{inn=false},
     boards:async()=>load().boards.map(b=>({...b})).reverse(),
-    makeBoard:async title=>{load();const id=uuid();m.boards.push({id,title,is_published:false});m.cur=id;save();return id},
+    makeBoard:async(title,shape)=>{load();const id=uuid();m.boards.push({id,title,shape,is_published:false});m.cur=id;save();return id},
     setBoard:async(id,v)=>{load();Object.assign(m.boards.find(b=>b.id==id),v);save()},
     all:async id=>load().posts.filter(p=>p.board_id==id).map(p=>({...p})).reverse(),
     setPost:async(id,v)=>{load();Object.assign(m.posts.find(p=>p.id==id),v);save()},
     del:async p=>{load();m.posts=m.posts.filter(x=>x.id!=p.id);save()},
     link:()=>'https://example.com/?b=demo',
     use:id=>{load();m.cur=id;save()},
-    fill:()=>{const used=new Set(mine().map(p=>p.slot)),b=cur().id;for(let i=0;i<114;i++){const p=sample(i);if(!used.has(p.slot))m.posts.push({...p,id:uuid(),board_id:b})}save()},
+    fill:()=>{const used=new Set(mine().map(p=>p.slot)),b=cur().id,n=cellsOf();for(let i=0;i<114;i++){const p=sample(i);if(p.slot<=n&&!used.has(p.slot))m.posts.push({...p,id:uuid(),board_id:b})}save()},
     reset:()=>{m=fresh();save()}
   };
 }

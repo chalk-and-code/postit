@@ -20,7 +20,8 @@ async function teacher(){
   const b=boards.find(x=>x.id==tBoard);
   const head=h('div',{className:'head'},h('h1',{textContent:'선생님 화면'}),h('div',{className:'row'},btn('하트 보기',()=>{location.hash='board'}),btn('나가기',async()=>{await S.logout();location.hash='board'})));
   const name=h('input',{id:'tNew',maxLength:40,placeholder:'예: 선생님, 감사합니다'});
-  const make=h('div',{className:'line'},h('label',{htmlFor:'tNew'},'새 게시판 제목',name),btn('게시판 만들기',doing(async()=>{const t=name.value.trim();if(!t){tSay('제목을 먼저 적어 주세요.');return}tBoard=await S.makeBoard(t);await teacher()})));
+  const shape=h('select',{id:'tShape'},...Object.entries(SHAPES).map(([k,s])=>h('option',{value:k,textContent:`${s.name} (${s.n}칸)`})));
+  const make=h('div',{className:'line'},h('label',{htmlFor:'tNew'},'새 게시판 제목',name),h('label',{htmlFor:'tShape'},'모양',shape),btn('게시판 만들기',doing(async()=>{const t=name.value.trim();if(!t){tSay('제목을 먼저 적어 주세요.');return}tBoard=await S.makeBoard(t,shape.value);await teacher()})));
   const msg=h('p',{id:'tMsg',className:'err'});msg.setAttribute('role','status');
   if(!b){$('admin').replaceChildren(head,msg,make);return}
   const sel=h('select',{id:'tSel',onchange:e=>{tBoard=e.target.value;S.use?.(tBoard);teacher()}},...boards.map(x=>h('option',{value:x.id,textContent:x.title,selected:x.id==tBoard})));
@@ -42,7 +43,7 @@ async function teacher(){
 }
 async function cardsView(b){
   const hid=tList.filter(p=>p.is_hidden).length;
-  $('tState').textContent=`${b.is_published?'지금 공개 중이에요.':'아직 공개 전이에요.'} 편지 ${tList.length}장${hid?`, 숨긴 편지 ${hid}장`:''}`;
+  $('tState').textContent=`${b.is_published?'지금 공개 중이에요.':'아직 공개 전이에요.'} 편지 ${tList.length}/${(SHAPES[b.shape]||SHAPES.heart).n}장${hid?`, 숨긴 편지 ${hid}장`:''}`;
   if(!hid)tHid=false;$('tFlt').hidden=!hid;$('tFlt').textContent=tHid?'모두 보기':`숨긴 편지만 보기 (${hid})`;
   const show=tList.filter(p=>!tHid||p.is_hidden);
   if(!show.length){$('cards').replaceChildren(h('p',{textContent:'아직 모인 편지가 없어요.'}));return}
