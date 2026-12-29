@@ -1,0 +1,33 @@
+/* 휴대폰 화면: 하트를 화면 너비에 맞추고 버튼은 엄지가 닿는 아래쪽에 고정, 편지 쓰기는 두 단계 */
+#home{min-height:100dvh;display:grid;grid-template:auto 1fr auto auto/minmax(0,1fr);grid-template-areas:"top" "h" "info" "acts";gap:12px;padding:calc(18px + var(--pt)) 12px calc(14px + var(--pb));position:relative}
+#top{grid-area:top;display:flex;align-items:center;justify-content:center;gap:10px;padding-inline:36px}#top img{width:84px;flex:none}
+h1{font-size:clamp(28px,8.4vw,40px)}
+#heart{grid-area:h;align-self:center;justify-self:center;width:min(100%,calc((100dvh - 290px)*14/12))}
+#info{grid-area:info;text-align:center}#note:empty{display:none}
+#acts{grid-area:acts;display:grid;grid-template-columns:1fr 1fr;gap:10px}#acts button{font-size:23px;min-height:64px;padding:8px}
+#toT{position:absolute;right:12px;top:calc(4px + var(--pt));font-size:15px}
+#edit .body{padding:16px 16px calc(20px + var(--pb));--s:min(100%,52dvh)}
+.opts{display:grid;gap:14px;margin-top:16px}
+.seg{display:none}
+#lead{font-size:26px;text-align:center}
+#bgs{display:grid;grid-template-columns:1fr 1fr;gap:12px}#bgs button{height:calc((var(--vh,100dvh) - 300px)/3);min-height:84px;max-height:150px}
+#mImg{min-height:58px;font-size:22px}
+/* 1단계: 편지지 고르기, 2단계: 쓰기 */
+#edit.s1 #pad,#edit.s1 #who,#edit.s1 #left,#edit.s2 #lead,#edit.s2 #bgs,#edit.s2 #mImg{display:none}
+#edit.s1 .opts{margin:0}#edit.s1 #wDone{visibility:hidden}
+#look .body{min-height:calc(var(--vh,100dvh) - 70px);display:grid;grid-template-rows:1fr auto auto;gap:14px;padding:16px 16px calc(16px + var(--pb));--s:min(100%,calc(100dvh - 180px))}
+#look .body>div:first-child{align-self:center;width:100%}
+#look .row,#read .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#look .row button,#read .row button{min-height:62px;padding:8px}
+#read{--s:min(100%,calc(100dvh - 120px))}
+#read[open]{display:grid;grid-template-rows:1fr auto;gap:14px;padding:calc(12px + var(--pt)) 12px calc(14px + var(--pb));perspective:1200px}
+#party h2{font-size:38px}
+@media(orientation:landscape){
+ #home{grid-template:1fr auto auto 1fr/minmax(0,1fr) 220px;grid-template-areas:"h top" "h info" "h acts" "h .";gap:8px 20px;padding-left:max(16px,var(--pl));padding-right:max(16px,var(--pr))}
+ #top{align-self:end;padding:0;justify-content:start}#top img{width:60px}h1{font-size:26px}
+ #heart{width:min(100%,calc((100dvh - 32px)*14/12))}
+ #acts{grid-template-columns:1fr}#acts button{min-height:50px}#info{text-align:start}
+ #bgs{grid-template-columns:repeat(3,1fr)}#read[open]{grid-template:1fr/1fr 190px}#read .row,#look .row{grid-template-columns:1fr;align-content:center}
+ #edit.s2 .body{display:grid;grid-template-columns:auto 1fr;gap:20px;--s:min(50vw,calc(100dvh - 100px))}
+ #look .body{grid-template:auto 1fr/1fr 190px;--s:min(60vw,calc(100dvh - 100px))}#look .body>div:first-child{grid-row:1/3}
+}
