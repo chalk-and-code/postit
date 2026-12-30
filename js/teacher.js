@@ -18,13 +18,17 @@ async function teacher(){
   if(!await S.me())return loginView();
   const boards=await S.boards();if(!boards.some(b=>b.id==tBoard))tBoard=(boards.find(b=>b.id==board?.id)||boards[0])?.id;
   const b=boards.find(x=>x.id==tBoard);
-  const head=h('div',{className:'head'},h('h1',{textContent:'선생님 화면'}),h('div',{className:'row'},btn('하트 보기',()=>{location.hash='board'}),btn('나가기',async()=>{await S.logout();location.hash='board'})));
+  const head=h('div',{className:'head'},h('h1',{textContent:'선생님 화면'}),h('div',{className:'row'},btn('하트 보기',()=>{S.use(tBoard);location.hash='board'}),btn('나가기',async()=>{await S.logout();location.hash='board'})));
   const name=h('input',{id:'tNew',maxLength:40,placeholder:'예: 선생님, 감사합니다'});
   const shape=h('select',{id:'tShape'},...Object.entries(SHAPES).map(([k,s])=>h('option',{value:k,textContent:`${s.name} (${s.n}칸)`})));
   const make=h('div',{className:'line'},h('label',{htmlFor:'tNew'},'새 게시판 제목',name),h('label',{htmlFor:'tShape'},'모양',shape),btn('게시판 만들기',doing(async()=>{const t=name.value.trim();if(!t){tSay('제목을 먼저 적어 주세요.');return}tBoard=await S.makeBoard(t,shape.value);await teacher()})));
   const msg=h('p',{id:'tMsg',className:'err'});msg.setAttribute('role','status');
   if(!b){$('admin').replaceChildren(head,msg,make);return}
-  const sel=h('select',{id:'tSel',onchange:e=>{tBoard=e.target.value;S.use?.(tBoard);teacher()}},...boards.map(x=>h('option',{value:x.id,textContent:x.title,selected:x.id==tBoard})));
+  const count=await S.counts().catch(()=>null);
+  const list=h('div',{id:'tList'},...boards.map(x=>{
+    const on=x.id==tBoard,made=x.created_at?new Date(x.created_at).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})+'에 만듦':'';
+    const e=h('button',{onclick:()=>{tBoard=x.id;teacher()}},h('b',{textContent:x.title}),h('span',{textContent:[(SHAPES[x.shape]||SHAPES.heart).n+'칸',count&&`편지 ${count[x.id]||0}장`,x.is_published?'공개 중':'공개 전'].filter(Boolean).join(', ')}),h('small',{textContent:made}));
+    e.setAttribute('aria-pressed',on);return e}));
   const title=h('input',{id:'tTitle',maxLength:40,value:b.title});
   const pub=btn(b.is_published?'공개 멈추기':'공개하기',doing(async()=>{
     if(!b.is_published&&!await ask('공개하면 링크를 아는 사람은 누구나 편지를 읽을 수 있어요. 공개할까요?','공개하기'))return;
@@ -34,10 +38,10 @@ async function teacher(){
   const wipe=btn('읽은 표시 지우기',doing(async()=>{if(await ask('이 기기의 읽은 표시를 모두 지울까요? 편지는 지워지지 않아요.','지우기')){clearRead(b.id);tSay('읽은 표시를 지웠어요. 처음부터 다시 열 수 있어요.')}}));wipe.id='tWipe';
   const state=h('p',{className:'state',id:'tState'});
   const panel=h('section',{className:'panel'},
-    h('div',{},h('label',{htmlFor:'tSel'},'게시판',sel),h('div',{className:'line'},h('label',{htmlFor:'tTitle'},'제목',title),btn('제목 저장',doing(async()=>{const t=title.value.trim();if(t){await S.setBoard(b.id,{title:t});await teacher()}}))),state,h('div',{className:'line'},pub,copy,wipe),msg),
+    h('div',{},h('div',{className:'line'},h('label',{htmlFor:'tTitle'},'제목',title),btn('제목 저장',doing(async()=>{const t=title.value.trim();if(t){await S.setBoard(b.id,{title:t});await teacher()}}))),state,h('div',{className:'line'},pub,copy,wipe),msg),
     h('div',{},qr,h('p',{className:'link',textContent:S.demo?'예시 QR 코드예요. 배포하면 실제 주소로 바뀌어요.':link})));
   const cards=h('section',{id:'cards'}),flt=btn('',()=>{tHid=!tHid;cardsView(b)});flt.id='tFlt';
-  $('admin').replaceChildren(head,panel,h('div',{className:'head'},h('h2',{textContent:'모인 편지'}),flt),cards,make);
+  $('admin').replaceChildren(head,h('h2',{textContent:`내 게시판 ${boards.length}개`}),list,make,h('h2',{textContent:`고른 게시판: ${b.title}`}),panel,h('div',{className:'head'},h('h2',{textContent:'모인 편지'}),flt),cards);
   loadScript.qr??=loadScript('vendor/qrcode.js');loadScript.qr.then(()=>{const q=qrcode(0,'M');q.addData(link);q.make();qr.src=q.createDataURL(8,16)}).catch(()=>{});
   tList=await S.all(b.id);await cardsView(b);
 }

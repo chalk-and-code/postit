@@ -26,6 +26,8 @@ function realStore(){
     logout:()=>db.auth.signOut(),
     boards:async()=>ok(await db.from('boards').select('id,title,is_published,shape,created_at').order('created_at',{ascending:false})),
     makeBoard:async(title,shape)=>ok(await db.from('boards').insert({title,shape}).select('id').single()).id,
+    counts:async()=>ok(await db.from('posts').select('board_id')).reduce((n,p)=>(n[p.board_id]=(n[p.board_id]||0)+1,n),{}),
+    use:id=>{if(!id)return;board=id;history.replaceState(null,'',location.pathname+'?b='+id+location.hash)},
     setBoard:async(id,v)=>{if(!ok(await db.from('boards').update(v).eq('id',id).select('id')).length)throw Error('denied')},
     all:async id=>ok(await db.from('posts').select(COLS).eq('board_id',id).order('created_at',{ascending:false})),
     setPost:async(id,v)=>{if(!ok(await db.from('posts').update(v).eq('id',id).select('id')).length)throw Error('denied')},
@@ -65,6 +67,7 @@ function demoStore(){
     setPost:async(id,v)=>{load();Object.assign(m.posts.find(p=>p.id==id),v);save()},
     del:async p=>{load();m.posts=m.posts.filter(x=>x.id!=p.id);save()},
     link:()=>'https://example.com/?b=demo',
+    counts:async()=>load().posts.reduce((n,p)=>(n[p.board_id]=(n[p.board_id]||0)+1,n),{}),
     use:id=>{load();m.cur=id;save()},
     fill:()=>{const used=new Set(mine().map(p=>p.slot)),b=cur().id,n=cellsOf();for(let i=0;i<114;i++){const p=sample(i);if(p.slot<=n&&!used.has(p.slot))m.posts.push({...p,id:uuid(),board_id:b})}save()},
     reset:()=>{m=fresh();save()}
