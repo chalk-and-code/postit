@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/mobile.css" media="(max-width:699px),(max-height:499px)">
 </head>
 <body>
+<div id="sky" aria-hidden="true"></div>
 <main id="home">
   <header id="top">
     <img src="img/cover.webp" alt="">
@@ -60,7 +61,7 @@
   <div class="row"><button id="rBack">하트로 돌아가기</button><button id="rNext" class="main">다음 편지</button></div>
 </dialog>
 <dialog id="party" aria-label="모두 읽었어요">
-  <img id="pArt" src="img/party.webp" alt="">
+  <img id="pArt" src="img/party-cut.webp" alt="">
   <h2 id="pText"></h2><button id="pBack">하트로 돌아가기</button>
 </dialog>
 <dialog id="fix" aria-label="편지 고치기"><label for="fMsg">편지 내용<textarea id="fMsg" rows="5" maxlength="200"></textarea></label><label for="fWho">보내는 사람<input id="fWho" maxlength="20"></label><div class="row"><button id="fNo">취소</button><button id="fYes" class="main">저장</button></div></dialog>
@@ -72,6 +73,7 @@
 <script src="js/demo-data.js"></script>
 <script src="js/store.js"></script>
 <script src="js/video.js"></script>
+<script src="js/effects.js"></script>
 <script src="js/board.js"></script>
 <script src="js/teacher.js"></script>
 </body>

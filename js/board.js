@@ -25,6 +25,7 @@ function draw(){
     c.classList.toggle('full',!!p);c.classList.toggle('open',!!p&&published);c.classList.toggle('read',!!r);
     c.tabIndex=p&&published?0:-1;
     c.setAttribute('aria-label',`${s}번 칸, `+(!p?'비어 있음':!published?'편지 있음':r?'읽은 편지':'안 읽은 편지'))}
+  $('heart').classList.toggle('whole',posts.length>=SH.n);
   $('title').textContent=board.title;document.title=board.title;
   $('count').innerHTML=published?`읽은 편지 <b>${posts.length-left}</b> / ${posts.length}`:`모인 편지 <b>${posts.length}</b> / ${SH.n}`;
   $('bOpen').textContent=published&&posts.length&&!left?'다시 읽기':'새 편지 열기';
@@ -37,9 +38,11 @@ async function refresh(quiet){
     const b=await S.board();if(!b){$('count').textContent='';say('게시판을 찾을 수 없어요. 링크를 다시 확인해 주세요.');return}
     const list=b.is_published?await S.posts():(await S.slots()).map(slot=>({slot}));
     if(quiet&&(busy||$('read').open))return;
-    const fresh=!board||board.id!=b.id,was=published;board=b;published=b.is_published;posts=list;
+    const fresh=!board||board.id!=b.id,was=published,before=posts.length;board=b;published=b.is_published;posts=list;
     if(fresh){layout();read=new Set;try{read=new Set(JSON.parse(localStorage.getItem(readKey()))||[])}catch{}}
     draw();if(fresh||!quiet||was!=published)usual();
+    /* 마지막 칸이 채워지는 순간. 이 기기에서 붙였든 다른 기기에서 붙였든 한 번만 */
+    if(!fresh&&before<SH.n&&posts.length>=SH.n&&!$('home').hidden){usual();FX.confetti(document.body)}
   }catch(e){console.warn(e);if(!quiet||!board)say('인터넷 연결을 확인해 주세요. 잠시 뒤 다시 불러올게요.')}
 }
 MOBILE.addEventListener('change',draw);
@@ -127,7 +130,7 @@ $('lPost').onclick=async()=>{
   const c=cells[slot];c.scrollIntoView({block:'nearest'});const to=c.getBoundingClientRect();
   if(!calm){const f=document.createElement('div');f.className='fly';f.style.cssText=`left:${to.left}px;top:${to.top}px;width:${to.width}px;height:${to.height}px;background:${paperOf(slot)}`;document.body.append(f);
     await f.animate([{transform:`translate(${from.left+from.width/2-to.left-to.width/2}px,${from.top+from.height/2-to.top-to.height/2}px) scale(${from.width/to.width}) rotate(-8deg)`},{transform:'rotate(4deg)'}],{duration:900,easing:'cubic-bezier(.5,0,.2,1)'}).finished;f.remove()}
-  busy=false;await refresh();c.classList.add('land');setTimeout(()=>c.classList.remove('land'),400);
+  busy=false;await refresh();c.classList.add('land');setTimeout(()=>c.classList.remove('land'),400);if(posts.length<SH.n)FX.pop(c.getBoundingClientRect());
   if(posts.length<SH.n)say(`${slot}번 칸에 편지를 붙였어요.`);
 };
 
@@ -142,6 +145,7 @@ async function show(p){
   const wasNew=!read.has(p.id);read.add(p.id);saveRead();draw();say('');
   last=wasNew&&!unread().length;$('rNext').textContent=last?'다 읽었어요!':'다음 편지';
   const b=$('flip').getBoundingClientRect();
+  if(wasNew)setTimeout(()=>FX.around($('read'),b),calm?0:620);
   if(!calm)await $('flip').animate([{transform:`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(${a.width/b.width}) rotateY(-180deg)`},{transform:'none'}],{duration:850,easing:'cubic-bezier(.3,.1,.2,1)'}).finished;
   $('front').querySelector('video')?.play().catch(()=>{});
   $('rNext').focus({preventScroll:true});busy=false;
@@ -160,7 +164,7 @@ function closeRead(next){if(busy)return;const v=$('front').querySelector('video'
 $('bOpen').onclick=openRandom;$('rNext').onclick=()=>closeRead(true);$('rBack').onclick=()=>closeRead(false);
 $('read').oncancel=e=>{e.preventDefault();closeRead(false)};
 function party(){
-  $('pText').textContent=`편지 ${posts.length}장을 모두 읽었어요!`;$('party').showModal();
+  $('pText').textContent=`편지 ${posts.length}장을 모두 읽었어요!`;$('party').showModal();FX.confetti($('party'));
   if(!calm)$('pArt').animate([{transform:'scale(.3) rotate(-12deg)',opacity:0},{transform:'scale(1.08) rotate(3deg)',opacity:1,offset:.7},{transform:'none'}],{duration:900,easing:'ease-out'});
 }
 $('pBack').onclick=()=>$('party').close();

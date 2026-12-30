@@ -83,7 +83,7 @@ async function cardsView(b){
 $('fNo').onclick=()=>$('fix').close();
 
 async function route(){
-  const t=location.hash=='#teacher';$('home').hidden=t;$('admin').hidden=!t;
+  const t=location.hash=='#teacher';$('home').hidden=$('sky').hidden=t;$('admin').hidden=!t;
   document.querySelectorAll('dialog[open]').forEach(x=>x.close());
   if(t)try{await teacher()}catch(e){console.warn(e);$('admin').textContent='불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'}
   else await refresh();

@@ -16,7 +16,7 @@ h1,h2,p{margin:0;word-break:keep-all}
 h1{line-height:1.05;overflow-wrap:anywhere}
 #count{font-size:22px;color:var(--soft)}#count b{font-size:38px;color:var(--ink)}
 #note{min-height:1.35em;color:var(--soft)}
-#toT{color:var(--soft);font-size:17px;padding:10px 4px;justify-self:start}
+#toT{color:var(--ink);font-size:17px;padding:8px 14px;justify-self:start;background:#fffaf5d9;border-radius:14px;text-decoration:none}
 #heart{display:grid;grid-template-columns:repeat(var(--w,14),minmax(0,1fr));gap:clamp(2px,.45vw,5px)}
 .cell{aspect-ratio:1;min-height:0;padding:0;border:1.5px dashed #e08d90;border-radius:3px;background:#ffe3df;cursor:default}
 .cell.full{border:0;background:var(--c);transform:rotate(var(--r));box-shadow:0 2px 3px #a04a5a55;border-bottom-right-radius:30% 22%}
@@ -71,7 +71,7 @@ dialog::backdrop{background:#4b203099}
 #flip>*{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 #back{position:absolute;inset:0;transform:rotateY(180deg);border-radius:4px 4px 4px 40px;display:grid;place-items:center}
 #back svg{width:36%}
-#party{background:#fff;overflow:hidden}
+#party{background:#ffe9e2 url("../img/scene-wide.webp") center/cover;overflow:hidden}
 #party[open]{display:grid;place-content:center;justify-items:center;gap:18px;padding:20px;text-align:center}
 #party img{width:auto;height:auto;max-width:min(86vw,560px);max-height:58dvh}
 #party h2{line-height:1.1}
@@ -97,7 +97,23 @@ dialog::backdrop{background:#4b203099}
 #cards .tools button{padding:4px;min-height:44px;font-size:18px}
 @media(max-width:700px){.panel{grid-template-columns:minmax(0,1fr)}#qr{max-width:210px;margin:auto}#cards{grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:14px}#cards .tools button{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
 #tList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
 #tList button{display:grid;gap:2px;text-align:start;align-content:start;padding:12px 16px}#tList b{font-size:23px;overflow-wrap:anywhere}#tList small{color:var(--soft);font-size:16px}
 #tList [aria-pressed=true] small{color:inherit}
 #tList [aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 3px var(--red)}
+
+/* 배경 그림과 꽃잎. 그림은 화면 방향에 맞는 한 장만 받음 */
+#sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:url("../img/bank-left.webp") left bottom/clamp(230px,36vw,560px) auto no-repeat,url("../img/bank-right.webp") right bottom/clamp(190px,31vw,480px) auto no-repeat,url("../img/scene-wide.webp") center bottom/cover}
+@media(orientation:portrait){#sky{background-image:url("../img/bank-left.webp"),url("../img/bank-right.webp"),url("../img/scene-tall.webp")}#party{background-image:url("../img/scene-tall.webp")}}
+.petal{position:absolute;top:-50px;width:var(--w);animation:fall var(--t) linear var(--d) infinite;will-change:transform}
+.petal img{display:block;width:100%;animation:sway var(--s) ease-in-out infinite alternate}
+@keyframes fall{to{transform:translate3d(var(--dx),calc(100vh + 90px),0)}}
+@keyframes sway{from{transform:translateX(-26px) rotate(-50deg)}to{transform:translateX(26px) rotate(65deg)}}
+body:has(dialog[open]) .petal,body:has(dialog[open]) .petal img{animation-play-state:paused}
+.fx{position:fixed;left:0;top:0;width:100vw;height:100dvh;pointer-events:none;z-index:8}
+.fx.back{z-index:0}#read>#flip{z-index:1}
+/* 가득 찬 하트는 두근거림 */
+#heart.whole{animation:beat 2.6s ease-in-out infinite}
+@keyframes beat{0%,36%,100%{transform:none}9%{transform:scale(1.022)}18%{transform:scale(1.004)}26%{transform:scale(1.03)}}
+body:has(dialog[open]) #heart.whole{animation-play-state:paused}
