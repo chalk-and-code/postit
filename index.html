@@ -64,6 +64,7 @@
   <h2 id="pText"></h2><button id="pBack">하트로 돌아가기</button>
 </dialog>
 <dialog id="fix" aria-label="편지 고치기"><label for="fMsg">편지 내용<textarea id="fMsg" rows="5" maxlength="200"></textarea></label><label for="fWho">보내는 사람<input id="fWho" maxlength="20"></label><div class="row"><button id="fNo">취소</button><button id="fYes" class="main">저장</button></div></dialog>
+<dialog id="del" aria-labelledby="dText"><p id="dText"></p><p id="dInfo"></p><label for="dNum" id="dAsk"><span id="dHow"></span><input id="dNum" inputmode="numeric" autocomplete="off" maxlength="4"></label><p id="dMsg" class="err" role="status"></p><div class="row"><button id="dNo">취소</button><button id="dYes" class="main">게시판 지우기</button></div></dialog>
 <dialog id="ask" aria-labelledby="askText"><p id="askText"></p><div class="row"><button id="aNo"></button><button id="aYes" class="main"></button></div></dialog>
 
 <script src="js/config.js"></script>

@@ -59,8 +59,10 @@ dialog::backdrop{background:#4b203099}
 .sheet.has #pick{inset:auto auto 4% 6%;font-size:17px;min-height:44px;padding:4px 14px}
 .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .row button{font-size:22px;min-height:56px}
-#ask,#fix{width:min(440px,calc(100% - 32px));height:fit-content;inset:0;margin:auto;padding:28px 22px;border-radius:20px;background:var(--paper);text-align:center;font-size:24px}
+#ask,#fix,#del{width:min(440px,calc(100% - 32px));height:fit-content;inset:0;margin:auto;padding:28px 22px;border-radius:20px;background:var(--paper);text-align:center;font-size:24px}
 #ask p{margin-bottom:20px}
+#del[open]{display:grid;gap:14px;font-size:21px}#dText{font-size:25px;overflow-wrap:anywhere}#dInfo{color:var(--soft)}#dNum{text-align:center}#dMsg:empty{display:none}
+#tDel{justify-self:start;color:#a3122f;border-color:#a3122f}
 #fix[open]{display:grid;gap:14px;text-align:start;font-size:20px}
 #fMsg{height:auto;padding:10px 14px;resize:vertical}
 #read{background:none;overflow:hidden}

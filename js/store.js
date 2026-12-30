@@ -26,6 +26,14 @@ function realStore(){
     logout:()=>db.auth.signOut(),
     boards:async()=>ok(await db.from('boards').select('id,title,is_published,shape,created_at').order('created_at',{ascending:false})),
     makeBoard:async(title,shape)=>ok(await db.from('boards').insert({title,shape}).select('id').single()).id,
+    /* 게시판과 편지를 먼저 지우고 파일을 지움. 파일을 못 지우면 false */
+    delBoard:async id=>{
+      const files={};for(const k of ['photos','videos'])files[k]=ok(await db.storage.from(k).list(id,{limit:1000})).map(f=>id+'/'+f.name);
+      if(!ok(await db.from('boards').delete().eq('id',id).select('id')).length)throw Error('denied');
+      if(board==id){board=null;history.replaceState(null,'',location.pathname+location.hash)}
+      let clean=true;for(const k in files)if(files[k].length){const {data,error}=await db.storage.from(k).remove(files[k]);if(error||data.length<files[k].length)clean=false}
+      return clean},
+    countOf:async id=>{const {count,error}=await db.from('posts').select('id',{count:'exact',head:true}).eq('board_id',id);if(error)throw error;return count},
     counts:async()=>ok(await db.from('posts').select('board_id')).reduce((n,p)=>(n[p.board_id]=(n[p.board_id]||0)+1,n),{}),
     use:id=>{if(!id)return;board=id;history.replaceState(null,'',location.pathname+'?b='+id+location.hash)},
     setBoard:async(id,v)=>{if(!ok(await db.from('boards').update(v).eq('id',id).select('id')).length)throw Error('denied')},
@@ -45,11 +53,11 @@ function demoStore(){
   const load=()=>{try{m=JSON.parse(localStorage.getItem(K))||m||fresh()}catch{m=m||fresh()}return m};
   const save=()=>{try{localStorage.setItem(K,JSON.stringify(m))}catch{}};
   const cur=()=>{load();return m.boards.find(b=>b.id==m.cur)||m.boards[0]};
-  const mine=()=>{const b=cur();return m.posts.filter(p=>p.board_id==b.id)};
+  const mine=()=>{const b=cur();return m.posts.filter(p=>p.board_id==b?.id)};
   let inn=false;
   return{
     demo:true,KEY:K,ready:async()=>{},
-    board:async()=>({...cur()}),
+    board:async()=>cur()&&{...cur()},
     slots:async()=>mine().filter(p=>!p.is_hidden).map(p=>p.slot),
     posts:async()=>mine().filter(p=>!p.is_hidden).map(p=>({...p})),
     photo:async p=>p.image?.startsWith('pic-')?PIC(p.image=='pic-5'?'#bfe6f7':'#ffd9c7'):p.image,
@@ -67,6 +75,8 @@ function demoStore(){
     setPost:async(id,v)=>{load();Object.assign(m.posts.find(p=>p.id==id),v);save()},
     del:async p=>{load();m.posts=m.posts.filter(x=>x.id!=p.id);save()},
     link:()=>'https://example.com/?b=demo',
+    delBoard:async id=>{load();m.boards=m.boards.filter(b=>b.id!=id);m.posts=m.posts.filter(p=>p.board_id!=id);m.cur=m.boards.at(-1)?.id;save();return true},
+    countOf:async id=>load().posts.filter(p=>p.board_id==id).length,
     counts:async()=>load().posts.reduce((n,p)=>(n[p.board_id]=(n[p.board_id]||0)+1,n),{}),
     use:id=>{load();m.cur=id;save()},
     fill:()=>{const used=new Set(mine().map(p=>p.slot)),b=cur().id,n=cellsOf();for(let i=0;i<114;i++){const p=sample(i);if(p.slot<=n&&!used.has(p.slot))m.posts.push({...p,id:uuid(),board_id:b})}save()},

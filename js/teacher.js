@@ -36,14 +36,33 @@ async function teacher(){
   const link=S.link(b.id),qr=h('img',{id:'qr',alt:'게시판으로 들어가는 QR 코드'});
   const copy=btn('링크 복사',async()=>{try{await navigator.clipboard.writeText(link);copy.textContent='복사했어요'}catch{tSay('아래 링크를 길게 눌러 복사해 주세요.')}});
   const wipe=btn('읽은 표시 지우기',doing(async()=>{if(await ask('이 기기의 읽은 표시를 모두 지울까요? 편지는 지워지지 않아요.','지우기')){clearRead(b.id);tSay('읽은 표시를 지웠어요. 처음부터 다시 열 수 있어요.')}}));wipe.id='tWipe';
+  const kill=btn('게시판 지우기',doing(async()=>{await killBoard(b)}));kill.id='tDel';
   const state=h('p',{className:'state',id:'tState'});
   const panel=h('section',{className:'panel'},
-    h('div',{},h('div',{className:'line'},h('label',{htmlFor:'tTitle'},'제목',title),btn('제목 저장',doing(async()=>{const t=title.value.trim();if(t){await S.setBoard(b.id,{title:t});await teacher()}}))),state,h('div',{className:'line'},pub,copy,wipe),msg),
+    h('div',{},h('div',{className:'line'},h('label',{htmlFor:'tTitle'},'제목',title),btn('제목 저장',doing(async()=>{const t=title.value.trim();if(t){await S.setBoard(b.id,{title:t});await teacher()}}))),state,h('div',{className:'line'},pub,copy,wipe),msg,kill),
     h('div',{},qr,h('p',{className:'link',textContent:S.demo?'예시 QR 코드예요. 배포하면 실제 주소로 바뀌어요.':link})));
   const cards=h('section',{id:'cards'}),flt=btn('',()=>{tHid=!tHid;cardsView(b)});flt.id='tFlt';
   $('admin').replaceChildren(head,h('h2',{textContent:`내 게시판 ${boards.length}개`}),list,make,h('h2',{textContent:`고른 게시판: ${b.title}`}),panel,h('div',{className:'head'},h('h2',{textContent:'모인 편지'}),flt),cards);
   loadScript.qr??=loadScript('vendor/qrcode.js');loadScript.qr.then(()=>{const q=qrcode(0,'M');q.addData(link);q.make();qr.src=q.createDataURL(8,16)}).catch(()=>{});
   tList=await S.all(b.id);await cardsView(b);
+}
+/* 게시판 지우기: 편지가 있으면 편지 수를 직접 적어야 지워짐 */
+async function killBoard(b){
+  let n=await S.countOf(b.id),going=false;
+  const fill=()=>{$('dText').textContent=`"${b.title}" 게시판을 지울까요?`;$('dInfo').textContent=`${(SHAPES[b.shape]||SHAPES.heart).n}칸, ${b.is_published?'공개 중':'공개 전'}. `+(n?`편지 ${n}장과 사진, 영상이 모두 지워지고 되돌릴 수 없어요.`:'모인 편지가 없는 게시판이에요. 지우면 되돌릴 수 없어요.');
+    $('dAsk').hidden=!n;$('dHow').textContent=`지우려면 편지 수 ${n}을(를) 적어 주세요.`;$('dNum').value='';$('dYes').disabled=!!n};
+  fill();$('dMsg').textContent='';$('dNum').oninput=()=>{$('dYes').disabled=$('dNum').value.trim()!=String(n)};
+  $('dNo').onclick=()=>{if(!going)$('del').close()};$('del').oncancel=e=>{if(going)e.preventDefault()};
+  $('dYes').onclick=async()=>{
+    if(going)return;going=true;$('dYes').disabled=true;$('dMsg').textContent='';
+    try{
+      const now=await S.countOf(b.id);
+      if(now!=n){n=now;fill();$('dMsg').textContent='그 사이에 편지 수가 바뀌었어요. 다시 확인해 주세요.';going=false;return}
+      const clean=await S.delBoard(b.id);clearRead(b.id);$('del').close();tBoard=null;await teacher();
+      tSay(clean?`"${b.title}" 게시판을 지웠어요.`:`"${b.title}" 게시판은 지웠지만 사진이나 영상 파일 일부가 저장소에 남았어요.`);
+    }catch(e){console.warn(e);$('dMsg').textContent='지우지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.';$('dYes').disabled=false}
+    going=false};
+  $('del').showModal();
 }
 async function cardsView(b){
   const hid=tList.filter(p=>p.is_hidden).length;
